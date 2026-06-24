@@ -1,38 +1,37 @@
 -- CarrotFBI: Challenge Starts Over Time
--- Weekly and monthly mint counts + cumulative growth curve.
--- Use for a line/bar chart on the dashboard showing platform growth.
+-- Weekly mint counts + cumulative growth + revenue per week.
+-- Joins evt_mint with evt_splitexecuted to get USDC revenue per challenge.
 --
 -- Contract: 0x16F6fF310D113fe4b5a1C2E251E25530989E4c9c (Arbitrum)
--- Source:   arbitrum.logs (raw)
+-- Source:   carrotfunding_arbitrum.carrotfbi_* (decoded tables)
 -- Window:   since 2025-10-01
 --
 -- Validated: 2026-06-24
--- Notable spikes: week of Dec 1 2025 (58 mints), Nov 3 2025 (26), May 11 2026 (20)
 
 -- ── WEEKLY VIEW ──────────────────────────────────────────────────────────────
 SELECT
-  date_trunc('week', block_time)                             AS week_start,
-  COUNT(*)                                                   AS new_challenges,
-  COUNT(DISTINCT varbinary_substring(topic2, 13, 20))        AS unique_traders_that_week,
-  SUM(COUNT(*)) OVER (ORDER BY date_trunc('week', block_time)) AS cumulative_mints
-FROM arbitrum.logs
-WHERE contract_address = 0x16f6ff310d113fe4b5a1c2e251e25530989e4c9c
-  AND topic0 = 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef  -- Transfer
-  AND topic1 = 0x0000000000000000000000000000000000000000000000000000000000000000  -- mint only
-  AND block_time >= TIMESTAMP '2025-10-01'
+  date_trunc('week', m.evt_block_time)                                            AS week_start,
+  COUNT(*)                                                                        AS new_challenges,
+  COUNT(DISTINCT m.receiver)                                                      AS unique_traders_that_week,
+  SUM(COUNT(*)) OVER (ORDER BY date_trunc('week', m.evt_block_time))              AS cumulative_mints,
+  ROUND(SUM(CAST(s.oivReceived AS double) + CAST(s.opsReceived AS double)) / 1e6, 2) AS revenue_usd
+FROM carrotfunding_arbitrum.carrotfbi_evt_mint m
+JOIN carrotfunding_arbitrum.carrotfbi_evt_splitexecuted s
+  ON m.evt_tx_hash = s.evt_tx_hash
+WHERE m.evt_block_time >= TIMESTAMP '2025-10-01'
 GROUP BY 1
 ORDER BY 1
 
 -- ── MONTHLY VIEW (swap in place of the weekly query above) ───────────────────
 -- SELECT
---   date_trunc('month', block_time)                              AS month,
---   COUNT(*)                                                     AS new_challenges,
---   COUNT(DISTINCT varbinary_substring(topic2, 13, 20))          AS unique_traders_that_month,
---   SUM(COUNT(*)) OVER (ORDER BY date_trunc('month', block_time)) AS cumulative_mints
--- FROM arbitrum.logs
--- WHERE contract_address = 0x16f6ff310d113fe4b5a1c2e251e25530989e4c9c
---   AND topic0 = 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef
---   AND topic1 = 0x0000000000000000000000000000000000000000000000000000000000000000
---   AND block_time >= TIMESTAMP '2025-10-01'
+--   date_trunc('month', m.evt_block_time)                                            AS month,
+--   COUNT(*)                                                                         AS new_challenges,
+--   COUNT(DISTINCT m.receiver)                                                       AS unique_traders_that_month,
+--   SUM(COUNT(*)) OVER (ORDER BY date_trunc('month', m.evt_block_time))              AS cumulative_mints,
+--   ROUND(SUM(CAST(s.oivReceived AS double) + CAST(s.opsReceived AS double)) / 1e6, 2) AS revenue_usd
+-- FROM carrotfunding_arbitrum.carrotfbi_evt_mint m
+-- JOIN carrotfunding_arbitrum.carrotfbi_evt_splitexecuted s
+--   ON m.evt_tx_hash = s.evt_tx_hash
+-- WHERE m.evt_block_time >= TIMESTAMP '2025-10-01'
 -- GROUP BY 1
 -- ORDER BY 1
