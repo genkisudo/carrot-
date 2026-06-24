@@ -29,6 +29,7 @@
 | Max challenges (one wallet) | **186** |
 | One-time traders | **81** (65%) |
 | Power traders (5+ challenges) | **9** |
+| Current distinct holders | **299** |
 | Total ERC-721 transfers | **690** |
 | Secondary (non-mint) transfers | **256** |
 | NFTs never transferred | **198** (46%) |

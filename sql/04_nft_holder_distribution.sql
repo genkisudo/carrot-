@@ -19,7 +19,7 @@ WITH ranked_transfers AS (
     -- Rank transfers per tokenId newest-first; rank 1 = current owner
     ROW_NUMBER() OVER (
       PARTITION BY topic3
-      ORDER BY block_time DESC, index DESC
+      ORDER BY block_time DESC, "index" DESC
     ) AS rn
   FROM arbitrum.logs
   WHERE contract_address = 0x16f6ff310d113fe4b5a1c2e251e25530989e4c9c
